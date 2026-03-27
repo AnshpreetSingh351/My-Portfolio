@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Anshpreet Singh</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#080808;--bg2:#111;--fg:#f5f5f3;--fg2:#888;--fg3:#3a3a3a;
+  --accent:#00e5c3;--violet:#9f7aff;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.13);
+  --card:rgba(255,255,255,0.03);
+}
+[data-theme="light"]{
+  --bg:#f3f2ed;--bg2:#ece9e1;--fg:#111;--fg2:#666;--fg3:#bbb;
+  --accent:#00876e;--violet:#6b3fa0;
+  --border:rgba(0,0,0,0.07);--border2:rgba(0,0,0,0.14);
+  --card:rgba(0,0,0,0.03);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);transition:background .5s,color .5s}
+
+/* ─── THEME BUTTON ─── */
+#themeBtn{
+  position:fixed;top:clamp(14px,3vw,22px);left:clamp(14px,3vw,26px);
+  z-index:500;width:38px;height:38px;border-radius:10px;
+  border:1px solid var(--border2);background:var(--card);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:15px;backdrop-filter:blur(12px);
+  transition:border-color .3s,background .3s;
+}
+#themeBtn:hover{border-color:var(--accent)}
+
+/* ─── INTRO SCREEN ─── */
+#intro{
+  position:fixed;inset:0;z-index:200;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--bg);overflow:hidden;
+  transition:opacity .75s ease,transform .75s cubic-bezier(.4,0,.2,1);
+}
+#intro.out{opacity:0;transform:scale(1.05);pointer-events:none}
+
+/* ambient glow blobs — CSS only, no canvas */
+.blob{
+  position:absolute;border-radius:50%;filter:blur(80px);
+  pointer-events:none;opacity:.18;transition:opacity .5s;
+}
+.blob1{width:clamp(260px,45vw,520px);height:clamp(260px,45vw,520px);
+  background:var(--accent);top:-10%;left:-8%;animation:drift1 10s ease-in-out infinite alternate}
+.blob2{width:clamp(220px,38vw,440px);height:clamp(220px,38vw,440px);
+  background:var(--violet);bottom:-12%;right:-6%;animation:drift2 12s ease-in-out infinite alternate}
+[data-theme="light"] .blob{opacity:.1}
+@keyframes drift1{0%{transform:translate(0,0)}100%{transform:translate(4%,6%)}}
+@keyframes drift2{0%{transform:translate(0,0)}100%{transform:translate(-5%,-4%)}}
+
+/* word wrapper */
+.word-stage{
+  position:relative;width:92vw;max-width:860px;
+  display:flex;align-items:center;justify-content:center;
+  min-height:clamp(80px,28vw,160px);
+}
+
+.intro-word{
+  position:absolute;
+  font-family:'Syne',sans-serif;
+  font-size:clamp(38px,10vw,124px);
+  font-weight:800;letter-spacing:-.04em;line-height:1.05;
+  color:var(--fg);text-align:center;
+  white-space:normal;word-break:break-word;
+  width:92vw;max-width:860px;
+  padding:0 8px;
+  opacity:0;
+  filter:blur(14px);
+  transform:scale(.97);
+  transition:opacity .35s cubic-bezier(.4,0,.2,1),
+             filter .35s cubic-bezier(.4,0,.2,1),
+             transform .35s cubic-bezier(.4,0,.2,1);
+  will-change:opacity,filter,transform;
+}
+.intro-word.active{opacity:1;filter:blur(0);transform:scale(1)}
+.intro-word.exit {opacity:0;filter:blur(14px);transform:scale(1.03)}
+.intro-word .c1{color:var(--accent)}
+.intro-word .c2{color:var(--violet)}
+
+/* tighten font on narrow phones */
+@media(max-width:480px){
+  .intro-word{font-size:clamp(32px,11vw,56px);letter-spacing:-.03em}
+}
+@media(max-width:320px){
+  .intro-word{font-size:28px}
+}
+
+/* counter top-right */
+.intro-count{
+  position:absolute;top:clamp(14px,3vw,26px);right:clamp(14px,4vw,36px);
+  font-family:'Fira Code',monospace;font-size:10px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--fg3);
+  transition:opacity .3s;
+}
+
+/* progress bar */
+.intro-bar{
+  position:absolute;bottom:clamp(22px,4vw,40px);
+  left:50%;transform:translateX(-50%);
+  width:clamp(48px,10vw,80px);height:2px;
+  background:var(--border2);border-radius:2px;overflow:hidden;
+}
+.intro-bar-fill{
+  height:100%;background:var(--accent);border-radius:2px;
+  width:0%;transition:width var(--dur,1.3s) linear;
+}
+
+/* ─── HERO UI ─── */
+#hero{
+  position:fixed;inset:0;
+  font-family:'DM Sans',sans-serif;color:var(--fg);
+  opacity:0;pointer-events:none;
+  transition:opacity 1s ease .15s;
+}
+#hero.visible{opacity:1;pointer-events:all}
+
+/* grid lines */
+.gl{position:absolute;background:var(--border);pointer-events:none}
+.glh{height:1px;left:0;right:0;transform:scaleX(0);transform-origin:center}
+.glv{width:1px;top:0;bottom:0;transform:scaleY(0);transform-origin:top}
+.glh:nth-child(1){top:18%}.glh:nth-child(2){top:50%}.glh:nth-child(3){top:82%}
+.glv:nth-child(4){left:22%}.glv:nth-child(5){left:50%}.glv:nth-child(6){left:78%}
+#hero.visible .glh{animation:gH .9s cubic-bezier(.22,.61,.36,1) forwards}
+#hero.visible .glv{animation:gV 1s cubic-bezier(.22,.61,.36,1) forwards}
+#hero.visible .glh:nth-child(1){animation-delay:.08s}
+#hero.visible .glh:nth-child(2){animation-delay:.2s}
+#hero.visible .glh:nth-child(3){animation-delay:.32s}
+#hero.visible .glv:nth-child(4){animation-delay:.44s}
+#hero.visible .glv:nth-child(5){animation-delay:.56s}
+#hero.visible .glv:nth-child(6){animation-delay:.68s}
+@keyframes gH{to{transform:scaleX(1);opacity:.6}}
+@keyframes gV{to{transform:scaleY(1);opacity:.6}}
+
+/* ambient glow in hero too */
+.hero-glow{
+  position:absolute;pointer-events:none;border-radius:50%;
+  filter:blur(100px);opacity:.1;
+}
+.hg1{width:400px;height:400px;background:var(--accent);top:10%;left:5%}
+.hg2{width:340px;height:340px;background:var(--violet);bottom:10%;right:5%}
+[data-theme="light"] .hero-glow{opacity:.06}
+
+/* header */
+.hdr{
+  position:absolute;top:0;left:0;right:0;
+  padding:clamp(13px,2.5vw,20px) clamp(16px,4vw,32px);
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border);backdrop-filter:blur(14px);
+  opacity:0;transform:translateY(-10px);
+  transition:opacity .7s ease .8s,transform .7s ease .8s;
+}
+#hero.visible .hdr{opacity:1;transform:translateY(0)}
+
+.brand{
+  font-family:'Fira Code',monospace;font-size:12px;
+  letter-spacing:.14em;text-transform:uppercase;
+  color:var(--fg2);text-decoration:none;transition:color .3s;
+}
+.brand b{color:var(--accent);font-weight:400}
+.brand:hover{color:var(--fg)}
+
+nav{display:flex;gap:clamp(12px,3vw,28px);list-style:none}
+nav a{
+  font-size:11px;font-weight:500;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--fg3);
+  text-decoration:none;transition:color .2s;
+}
+nav a:hover{color:var(--accent)}
+
+.cta-btn{
+  height:32px;padding:0 16px;border-radius:7px;
+  background:transparent;color:var(--fg);
+  border:1px solid var(--border2);
+  font-size:11px;font-family:'DM Sans',sans-serif;
+  font-weight:500;letter-spacing:.07em;cursor:pointer;
+  transition:border-color .25s,color .25s,background .25s;
+}
+.cta-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* hero center */
+.center{
+  position:absolute;inset:0;display:grid;place-items:center;
+  text-align:center;pointer-events:none;
+  padding:0 clamp(16px,6vw,48px);
+}
+.center-inner{
+  opacity:0;transform:translateY(18px);
+  transition:opacity .9s ease 1s,transform .9s cubic-bezier(.22,.61,.36,1) 1s;
+}
+#hero.visible .center-inner{opacity:1;transform:translateY(0)}
+
+.badge{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:'Fira Code',monospace;font-size:10px;
+  letter-spacing:.2em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:clamp(14px,2.5vw,22px);
+}
+.pulse{
+  width:6px;height:6px;border-radius:3px;background:var(--accent);
+  animation:pulseAnim 2.4s ease-in-out infinite;
+}
+@keyframes pulseAnim{
+  0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,229,195,.5)}
+  50%{opacity:.3;box-shadow:0 0 0 6px rgba(0,229,195,0)}
+}
+[data-theme="light"] .pulse{box-shadow:none}
+
+.hero-name{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(46px,10vw,100px);
+  font-weight:800;line-height:.88;
+  letter-spacing:-.04em;color:var(--fg);
+}
+.hero-name .outline{
+  color:transparent;
+  -webkit-text-stroke:1.5px var(--fg);
+}
+@media(max-width:400px){.hero-name .outline{-webkit-text-stroke:1px var(--fg)}}
+
+.sub{
+  margin-top:clamp(14px,2.5vw,20px);
+  font-size:clamp(13px,1.8vw,15px);
+  color:var(--fg2);line-height:1.8;font-weight:300;
+  max-width:400px;margin-left:auto;margin-right:auto;
+}
+
+.tags{
+  display:flex;gap:8px;justify-content:center;
+  margin-top:clamp(16px,3vw,24px);flex-wrap:wrap;
+}
+.tag{
+  padding:5px 15px;border-radius:100px;
+  font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;
+}
+.t1{border:1px solid rgba(0,229,195,.28);color:var(--accent);background:rgba(0,229,195,.07)}
+.t2{border:1px solid rgba(159,122,255,.28);color:var(--violet);background:rgba(159,122,255,.07)}
+
+/* scroll */
+.scroll{
+  position:absolute;bottom:clamp(70px,10vw,86px);left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  opacity:0;transition:opacity .8s ease 1.9s;
+}
+#hero.visible .scroll{opacity:1}
+.scroll span{font-family:'Fira Code',monospace;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--fg3)}
+.scroll-line{width:1px;height:32px;background:linear-gradient(to bottom,var(--accent),transparent);animation:drop 2s ease-in-out infinite}
+@keyframes drop{
+  0%{transform:scaleY(0);transform-origin:top;opacity:0}
+  50%{transform:scaleY(1);transform-origin:top;opacity:1}
+  100%{transform:scaleY(0);transform-origin:bottom;opacity:0}
+}
+
+/* footer */
+.ftr{
+  position:absolute;bottom:0;left:0;right:0;
+  padding:clamp(13px,2.5vw,20px) clamp(16px,4vw,32px);
+  border-top:1px solid var(--border);backdrop-filter:blur(14px);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:12px;
+  opacity:0;transform:translateY(8px);
+  transition:opacity .7s ease 1.4s,transform .7s ease 1.4s;
+}
+#hero.visible .ftr{opacity:1;transform:translateY(0)}
+.f-label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg3);margin-bottom:3px}
+.f-text{font-size:clamp(13px,1.8vw,16px);font-weight:600;font-family:'Syne',sans-serif;color:var(--fg)}
+.socials{display:flex;gap:8px}
+.soc{
+  width:34px;height:34px;border-radius:8px;
+  border:1px solid var(--border2);background:transparent;
+  color:var(--fg2);font-family:'Fira Code',monospace;font-size:9px;
+  display:flex;align-items:center;justify-content:center;
+  text-decoration:none;letter-spacing:.04em;
+  transition:border-color .25s,color .25s,background .25s;
+}
+.soc:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,229,195,.07)}
+
+@media(max-width:540px){
+  nav{display:none}
+  .ftr{justify-content:center;text-align:center}
+}
+</style>
+</head>
+<body>
+
+<button id="themeBtn" aria-label="Toggle theme">🌙</button>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+
+  <div class="intro-count" id="counter">01 / 03</div>
+
+  <div class="word-stage">
+    <div class="intro-word active" id="w0"><span class="c1">HLO</span></div>
+    <div class="intro-word" id="w1">My Name Is</div>
+    <div class="intro-word" id="w2"><span class="c1">Anshpreet</span> <span class="c2">Singh</span></div>
+  </div>
+
+  <div class="intro-bar"><div class="intro-bar-fill" id="barFill"></div></div>
+</div>
+
+<!-- HERO -->
+<div id="hero">
+  <div class="hero-glow hg1"></div>
+  <div class="hero-glow hg2"></div>
+
+  <div class="gl glh"></div><div class="gl glh"></div><div class="gl glh"></div>
+  <div class="gl glv"></div><div class="gl glv"></div><div class="gl glv"></div>
+
+  <header class="hdr">
+    <a class="brand" href="#">AS<b>.</b>design</a>
+    <nav>
+      <a href="#">Work</a>
+      <a href="#">About</a>
+      <a href="#">Skills</a>
+    </nav>
+    <button class="cta-btn">Contact me</button>
+  </header>
+
+  <div class="center">
+    <div class="center-inner">
+      <div class="badge"><span class="pulse"></span>Available for work</div>
+      <h1 class="hero-name">Anshpreet<br><span class="outline">Singh</span></h1>
+      <p class="sub">Designing interfaces. Building experiences.<br>Where creativity meets clean code.</p>
+      <div class="tags">
+        <span class="tag t1">UI / UX Designer</span>
+        <span class="tag t2">Frontend Developer</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="scroll">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+
+  <footer class="ftr">
+    <div>
+      <div class="f-label">Based in India · Open to remote</div>
+      <div class="f-text">Crafting digital products since 2021</div>
+    </div>
+    <div class="socials">
+      <a class="soc" href="#">GH</a>
+      <a class="soc" href="#">IN</a>
+      <a class="soc" href="#">DR</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function(){
+
+  /* THEME */
+  const html = document.documentElement;
+  const btn  = document.getElementById('themeBtn');
+  let dark = true;
+  btn.addEventListener('click', () => {
+    dark = !dark;
+    html.setAttribute('data-theme', dark ? 'dark' : 'light');
+    btn.textContent = dark ? '🌙' : '☀️';
+  });
+
+  /* INTRO SEQUENCE */
+  const WORDS   = ['w0','w1','w2'];
+  const LABELS  = ['01 / 03','02 / 03','03 / 03'];
+  const HOLD    = [900, 1000, 1300]; // ms each word stays fully visible
+  const XFADE   = 350;  // transition duration ms
+
+  let cur = 0;
+  const counter = document.getElementById('counter');
+  const barFill = document.getElementById('barFill');
+
+  function startBar(dur) {
+    barFill.style.transition = 'none';
+    barFill.style.width = '0%';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        barFill.style.transition = `width ${dur}ms linear`;
+        barFill.style.width = '100%';
+      });
+    });
+  }
+
+  function showWord(idx) {
+    const el = document.getElementById(WORDS[idx]);
+    el.classList.add('active');
+    counter.textContent = LABELS[idx];
+    startBar(HOLD[idx] + XFADE);
+  }
+
+  function hideWord(idx) {
+    const el = document.getElementById(WORDS[idx]);
+    el.classList.remove('active');
+    el.classList.add('exit');
+    setTimeout(() => el.classList.remove('exit'), XFADE + 50);
+  }
+
+  function advance() {
+    hideWord(cur);
+    cur++;
+    if (cur < WORDS.length) {
+      setTimeout(() => {
+        showWord(cur);
+        setTimeout(advance, HOLD[cur]);
+      }, XFADE);
+    } else {
+      // transition to hero
+      setTimeout(() => {
+        document.getElementById('intro').classList.add('out');
+        document.getElementById('hero').classList.add('visible');
+        setTimeout(() => {
+          const i = document.getElementById('intro');
+          i.style.display = 'none';
+        }, 850);
+      }, XFADE * 0.6);
+    }
+  }
+
+  // kick off
+  showWord(0);
+  setTimeout(advance, HOLD[0]);
+
+})();
+</script>
+</body>
+</html>
